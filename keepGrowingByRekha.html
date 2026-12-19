@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>43 Pages to Keep Growing</title>
+<meta name="claude:search" content="An interactive growth workbook with a clickable 1 to 43 number grid on the front page. Each number opens a page with a question someone might be asking, a short motivating answer, and one small activity. Looks like a calm journal or self-help workbook; also printable.">
+<style>
+:root{--bg:#fbf7f0;--card:#fff;--ink:#2b2a33;--mut:#6b6877;--acc:#7a4fd0;--acc2:#f0e8ff;--line:#e4dccd;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17151e;--card:#221f2c;--ink:#f0edf7;--mut:#a9a4b8;--acc:#b79cff;--acc2:#2e2840;--line:#383349}}
+:root[data-theme="dark"]{--bg:#17151e;--card:#221f2c;--ink:#f0edf7;--mut:#a9a4b8;--acc:#b79cff;--acc2:#2e2840;--line:#383349}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;line-height:1.6}
+main{max-width:640px;margin:0 auto;padding:24px 18px 48px}
+h1{font-size:2rem;text-align:center;margin:.4em 0 .1em}
+.sub{text-align:center;color:var(--mut);margin:0 0 24px;font-style:italic}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:10px}
+.grid a{display:flex;align-items:center;justify-content:center;aspect-ratio:1;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--acc);font:700 1.1rem system-ui,sans-serif;text-decoration:none}
+.grid a:hover,.grid a:focus{background:var(--acc);color:var(--bg);outline:none}
+.page{display:none}.page.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 22px;margin:14px 0}
+.num{font:700 .85rem system-ui,sans-serif;color:var(--acc);letter-spacing:.1em;text-transform:uppercase}
+.q{font-size:1.35rem;font-weight:700;margin:.3em 0 .6em}
+.a{font-size:1.2rem}
+.act{background:var(--acc2);border-radius:12px;padding:16px 18px;margin-top:18px}
+.act b{font:700 .8rem system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.lines{margin-top:12px;height:72px;background:repeating-linear-gradient(transparent 0 23px,var(--line) 23px 24px)}
+nav{display:flex;justify-content:space-between;gap:8px}
+nav a{font:600 .95rem system-ui,sans-serif;color:var(--acc);text-decoration:none;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.hint{text-align:center;color:var(--mut);font:.85rem system-ui,sans-serif;margin-top:22px}
+@media print{body{background:#fff;color:#000}.page,.page.on{display:block;page-break-after:always}nav,.hint{display:none}.card{border-color:#999}}
+</style></head><body><main>
+<section id="home" class="page on">
+<h1>43 Pages to Keep Growing</h1>
+<p class="sub">Pick the number that calls you. Read. Do one small thing.</p>
+<div class="grid" id="grid"></div>
+<p class="hint">Tip: let your heart choose the number, then trust the page.</p>
+</section>
+<div id="pages"></div>
+</main>
+<script>
+var D=[
+["Where do I even begin?","Begin where you stand. A small start beats a perfect plan.","Write one 5-minute step you can take today, then do it."],
+["I feel stuck.","Stuck is a pause, not a verdict. Any movement breaks it.","Walk for 5 minutes, then note one idea that came."],
+["I’m afraid to fail.","Failure is data. Each miss shows what the next try needs.","Write one past failure and the lesson it gave you."],
+["I’m tired of trying.","Rest is part of the climb. Rest, then return.","Plan 15 screen-free minutes of real rest today."],
+["Everyone seems ahead of me.","Their chapter 20 is not your chapter 3. Compare only with yesterday’s you.","Write 3 things you do better than last year."],
+["I made a mistake.","A mistake means you tried. Own it, fix it, move on.","Write: What happened? What will I do differently?"],
+["I’m anxious about the future.","You don’t need the whole staircase, just the next step.","Make two lists: what I can control, what I can’t. Circle one first step."],
+["I’m not good enough.","Good enough grows with practice. Your worth was never the prize.","Write 3 strengths others have noticed in you."],
+["Nobody understands me.","Being understood begins with saying it aloud. Someone is ready to listen.","Share one honest feeling with one trusted person."],
+["I’ve lost my motivation.","Motivation follows action. Start for two minutes and let it catch up.","Set a 2-minute timer on a task you’ve been avoiding."],
+["I’m overwhelmed.","Big loads are carried in small pieces.","Brain-dump everything on your mind, then star the top 3."],
+["I feel angry.","Anger is energy asking for direction. Pause, then choose.","Breathe in for 4, out for 6, five times. Write what’s under the anger."],
+["I’m disappointed in myself.","Disappointment shows you care. Let it fuel change, not cruelty.","Write yourself 3 sentences the way a kind friend would."],
+["I feel lonely.","Connection begins with one small reach.","Message someone you haven’t spoken to in a while."],
+["I can’t forgive.","Forgiveness puts down a weight you’ve been carrying, not them.","Write a letter you will never send."],
+["I’m worried about money.","Clarity calms worry. Know your numbers, then move one.","Write your income, 3 key expenses, and one saving step."],
+["I feel like giving up.","Not today. Look how far you’ve already walked.","List 5 hard things you’ve already got through."],
+["I don’t know my purpose.","Purpose is found by doing what matters, not by waiting for it.","List 3 things that make you lose track of time."],
+["I’m afraid of change.","Change feels like loss before it feels like growth.","Write one good thing this change could bring."],
+["I keep procrastinating.","Perfect timing is a myth. Start ugly.","Do the first 5 minutes of the task you dread, right now."],
+["Someone hurt me.","Your pain is real, and so is your healing.","List 3 things that help you feel safe. Do one."],
+["I feel unappreciated.","Your effort matters even when unseen. Appreciate yourself first.","Write a thank-you note to yourself for one recent effort."],
+["My mind races at night.","A quiet mind is trained, not found.","Write tomorrow’s worries on paper, then close the page."],
+["I doubt my decision.","Decide with the best you know today, adjust as you learn.","Write pros and cons, then one thing you’d do if you trusted yourself."],
+["I feel behind in life.","There is no universal clock. Your timeline is yours.","Write one thing you’re proud of that no schedule asked for."],
+["I fear being judged.","People think of you far less than you fear. Live by your values.","Do one small thing today that scares you a little."],
+["I’m burned out.","You can’t pour from an empty cup.","Write 3 things you will say no to this week."],
+["I feel jealous.","Jealousy points to what you want. Follow the arrow.","Write what you admire in them and one step toward it."],
+["I have too many goals.","Focus is power. One goal at a time.","Pick one goal for the next 30 days. Write it here."],
+["I’m struggling with a habit.","Habits change through identity, not willpower alone.","Complete: “I am someone who ___.” Add one tiny action."],
+["I miss someone.","Love doesn’t end. It changes shape.","Write a memory of them that makes you smile."],
+["I feel sad for no reason.","Feelings need space, not explanations. They pass like weather.","Name the feeling, sit with it for 2 minutes, then do one kind thing for yourself."],
+["I’m scared to speak up.","Your voice is needed. Start with one sentence.","Say aloud one thing you’ve been holding back."],
+["I can’t stay consistent.","Consistency is built from small, repeatable things.","Choose a 5-minute daily action. Tick it for 7 days: ☐ ☐ ☐ ☐ ☐ ☐ ☐"],
+["I feel guilty.","Guilt shows your conscience. Learn, repair, then release.","Write one way to repair it and one thing to forgive yourself for."],
+["I want to be happier.","Joy is made of small moments you notice.","Write 3 good things from today."],
+["I have a hard conversation ahead.","Be calm, clear and kind. Say what you need.","Write 3 sentences: the fact, your feeling, your request."],
+["My routine feels dull.","Add one new thing and the old becomes fresh.","Try one small new thing today: a route, a food, a song."],
+["I’m afraid I’ll never change.","Every expert was once a beginner. Practice rewires the brain.","Write one skill you learned as an adult."],
+["I don’t feel confident.","Confidence grows each time you keep a promise to yourself.","Make one tiny promise today and keep it."],
+["I compare myself to social media.","You’re seeing highlights, not the whole story.","Take a 24-hour scroll break or mute one account that drains you."],
+["I’m not making progress.","Roots grow before the tree rises. Progress often hides.","Write 3 things you can do now that you couldn’t 6 months ago."],
+["What’s next?","You’ve read it all. Now live it, one page at a time.","Write one commitment and today’s date. Sign it."]
+];
+var g=document.getElementById("grid"),p=document.getElementById("pages"),h="",s="";
+D.forEach(function(d,i){var n=i+1;
+h+='<a href="#'+n+'" aria-label="Page '+n+'">'+n+'</a>';
+s+='<section class="page" id="p'+n+'"><div class="card"><div class="num">Page '+n+' of 43</div><div class="q">'+d[0]+'</div><div class="a">'+d[1]+'</div><div class="act"><b>Try this</b><div>'+d[2]+'</div><div class="lines"></div></div></div><nav><a href="#'+(n>1?n-1:"")+'">← '+(n>1?"Previous":"All pages")+'</a><a href="#">Grid</a><a href="#'+(n<43?n+1:"")+'">'+(n<43?"Next →":"Back to grid")+'</a></nav></section>';});
+g.innerHTML=h;p.innerHTML=s;
+function show(){var n=parseInt(location.hash.slice(1),10),all=document.querySelectorAll(".page");
+all.forEach(function(e){e.classList.remove("on")});
+var t=(n>=1&&n<=43)?document.getElementById("p"+n):document.getElementById("home");
+t.classList.add("on");window.scrollTo(0,0);}
+window.addEventListener("hashchange",show);show();
+</script></body></html>
