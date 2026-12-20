@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Book Reader v9 — Zero-Reflow Glow Highlight</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #131822;
+      --surface-elevated: #1a2130;
+      --text: #eef2f8;
+      --text-muted: #9aa7bd;
+      --text-dim: #5d697e;
+      --accent: #5cb3ff;
+      --accent-soft: rgba(92, 179, 255, 0.18);
+      --quote-bar: #f5b942;
+      --quote-bg: rgba(245, 185, 66, 0.06);
+      --danger: #f87171;
+      --border: #263144;
+      --reader-size: 1.85rem;
+      --reader-line-height: 1.65;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+    }
+
+    /* Fullscreen state: hide header, URL bar, footer, and stage meta pills */
+    body.is-fullscreen {
+      grid-template-rows: 1fr;
+    }
+
+    body.is-fullscreen .topbar,
+    body.is-fullscreen .urlbar,
+    body.is-fullscreen .statusbar,
+    body.is-fullscreen .stage-meta {
+      display: none;
+    }
+
+    body.is-fullscreen .stage-shell {
+      padding: 2.5rem 3rem;
+      min-height: 100vh;
+    }
+
+    body.is-fullscreen .stage {
+      width: min(1160px, 100%);
+    }
+
+    .topbar, .urlbar, .statusbar {
+      background: var(--surface);
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .topbar {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .urlbar {
+      border-bottom: 1px solid var(--border);
+      background: #0f141d;
+      justify-content: flex-start;
+    }
+
+    .url-form {
+      display: flex;
+      flex: 1 1 420px;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .url-input {
+      flex: 1 1 auto;
+      min-width: 220px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.48rem 0.8rem;
+      font-size: 0.92rem;
+    }
+
+    .url-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .url-status {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .url-status.error {
+      color: var(--danger);
+    }
+
+    .statusbar {
+      border-top: 1px solid var(--border);
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .btn {
+      appearance: none;
+      background: var(--surface-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.45rem 0.85rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: border-color 120ms ease, background-color 120ms ease;
+    }
+
+    .btn:hover, .btn:focus-visible {
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    .size-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      padding-left: 0.25rem;
+    }
+
+    .stage-shell {
+      display: grid;
+      place-items: center;
+      padding: 1.75rem 1.5rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .stage {
+      width: min(1040px, 100%);
+      display: grid;
+      gap: 1.15rem;
+    }
+
+    .stage-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .heading-pill {
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(92, 179, 255, 0.35);
+      padding: 0.3rem 0.8rem;
+      border-radius: 999px;
+    }
+
+    .paragraph-pill {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+    }
+
+    .paragraphs-window {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .para-card {
+      position: relative;
+      font-size: var(--reader-size);
+      line-height: var(--reader-line-height);
+      padding: 1.05rem 1.4rem;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      color: var(--text-dim);
+      overflow-wrap: anywhere;
+      transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+    }
+
+    .para-card.prev {
+      opacity: 0.62;
+    }
+
+    .para-card.next {
+      color: var(--text-muted);
+      opacity: 0.88;
+    }
+
+    .para-card.current {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text-muted);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .para-card.heading-para {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .para-card.quote-para {
+      font-style: italic;
+      border-left: 4px solid var(--quote-bar);
+      background: var(--quote-bg);
+      padding-left: 1.55rem;
+      border-radius: 4px 14px 14px 4px;
+    }
+
+    .para-card.quote-para.current {
+      box-shadow: none;
+      border-left-color: var(--quote-bar);
+      background: rgba(245, 185, 66, 0.1);
+    }
+
+    .block-list {
+      margin: 0;
+      padding-left: 1.75em;
+      display: grid;
+      gap: 0.45em;
+    }
+
+    .block-list li {
+      padding-left: 0.2em;
+    }
+
+    .block-list li::marker {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .word {
+      display: inline;
+      padding: 0.04rem 0.2rem;
+      border-radius: 5px;
+    }
+
+    .para-card.current .word.read {
+      color: #cbd5e6;
+    }
+
+    .para-card.current .word.active {
+      color: #ffffff;
+      background: var(--accent-soft);
+      box-shadow: 0 0 12px rgba(92, 179, 255, 0.55), inset 0 0 0 1px rgba(92, 179, 255, 0.7);
+      font-synthesis-weight: none;
+    }
+
+    .empty-placeholder {
+      color: var(--text-dim);
+      font-style: italic;
+    }
+
+    .editor-drawer {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 9, 14, 0.86);
+      display: none;
+      place-items: center;
+      padding: 1.5rem;
+      z-index: 30;
+    }
+
+    .editor-drawer.open {
+      display: grid;
+    }
+
+    .editor-card {
+      width: min(860px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .editor-textarea {
+      width: 100%;
+      height: 58vh;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      resize: vertical;
+    }
+
+    .drop-active .stage-shell {
+      outline: 3px dashed var(--accent);
+      outline-offset: -12px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="controls">
+      <label class="btn" for="fileInput">Load .md / .txt</label>
+      <input id="fileInput" class="file-input" type="file" accept=".md,.markdown,.txt,text/plain,text/markdown" />
+      <button id="toggleEditor" class="btn" type="button">Paste / Edit Text or MD</button>
+      <label class="size-control" for="fontScale">
+        Font Size
+        <input id="fontScale" type="range" min="1.2" max="2.8" step="0.1" value="1.85" />
+      </label>
+    </div>
+    <div class="controls">
+      <button id="prevPara" class="btn" type="button" title="ArrowUp">↑ Block</button>
+      <button id="prevWord" class="btn" type="button" title="ArrowLeft">← Word</button>
+      <button id="nextWord" class="btn" type="button" title="Space / ArrowRight">Word →</button>
+      <button id="nextPara" class="btn" type="button" title="ArrowDown">Block ↓</button>
+      <button id="fullscreenBtn" class="btn" type="button" title="F">Fullscreen</button>
+    </div>
+  </header>
+
+  <section class="urlbar" aria-label="Load from URL">
+    <form id="urlForm" class="url-form">
+      <input
+        id="urlInput"
+        class="url-input"
+        type="url"
+        placeholder="https://raw.githubusercontent.com/.../file.md or .txt URL"
+        autocomplete="off"
+      />
+      <button id="fetchUrlBtn" class="btn" type="submit">Fetch URL</button>
+    </form>
+    <div id="urlStatus" class="url-status">Supports direct .md / .txt URLs (CORS-enabled)</div>
+  </section>
+
+  <main id="stageShell" class="stage-shell" title="Click anywhere to advance one word (or use Space / Arrow keys)">
+    <section class="stage" aria-live="polite">
+      <div class="stage-meta">
+        <div id="sectionLabel" class="heading-pill">Ready</div>
+        <div id="paragraphLabel" class="paragraph-pill">Block 0 / 0</div>
+      </div>
+      <div id="paragraphsWindow" class="paragraphs-window"></div>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <div id="statusText">Word 0 / 0</div>
+    <div>Space / → Next Word · ← Prev Word · ↑ / ↓ Prev / Next Block · F Fullscreen · Drag &amp; drop .md / .txt</div>
+  </footer>
+
+  <div id="editorDrawer" class="editor-drawer" aria-hidden="true">
+    <div class="editor-card">
+      <strong>Paste or edit Markdown / Plain Text (supports headings, paragraphs, quotes, bulleted &amp; numbered lists)</strong>
+      <textarea id="mdTextarea" class="editor-textarea"></textarea>
+      <div class="controls" style="justify-content: flex-end;">
+        <button id="cancelEditor" class="btn" type="button">Cancel</button>
+        <button id="applyEditor" class="btn" type="button">Load Text</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE_MD = `## How to Get What You Want - by Timing!
+
+When Alexander Graham Bell invented the phone, he and his comrades
+had no use for such trite phrases as "Hi, how ya doin'?" Bell and
+his boys never just started spouting their ideas into their
+listener's ears.
+
+> "Hi, Joe, is this a good time to talk?"
+> "Hello, Susan. Have you got a minute?"
+
+Barry uses a simple traffic-light rule:
+
+- Red means "I'm really rushed."
+- Yellow means "I'm busy, keep it quick."
+- Green means "Sure, I've got time. Let's talk."
+
+Before your next call:
+
+1. Check your timing before pitching.
+2. Respect the listener's clock.
+3. Wait for the green light.`;
+
+    const state = {
+      rawMarkdown: SAMPLE_MD,
+      blocks: [],
+      tokens: [],
+      tokenIndex: 0
+    };
+
+    const els = {
+      fileInput: document.getElementById("fileInput"),
+      toggleEditor: document.getElementById("toggleEditor"),
+      editorDrawer: document.getElementById("editorDrawer"),
+      mdTextarea: document.getElementById("mdTextarea"),
+      cancelEditor: document.getElementById("cancelEditor"),
+      applyEditor: document.getElementById("applyEditor"),
+      urlForm: document.getElementById("urlForm"),
+      urlInput: document.getElementById("urlInput"),
+      fetchUrlBtn: document.getElementById("fetchUrlBtn"),
+      urlStatus: document.getElementById("urlStatus"),
+      fontScale: document.getElementById("fontScale"),
+      fullscreenBtn: document.getElementById("fullscreenBtn"),
+      sectionLabel: document.getElementById("sectionLabel"),
+      paragraphLabel: document.getElementById("paragraphLabel"),
+      paragraphsWindow: document.getElementById("paragraphsWindow"),
+      statusText: document.getElementById("statusText"),
+      stageShell: document.getElementById("stageShell"),
+      prevPara: document.getElementById("prevPara"),
+      nextPara: document.getElementById("nextPara"),
+      prevWord: document.getElementById("prevWord"),
+      nextWord: document.getElementById("nextWord")
+    };
+
+    function getFullscreenElement() {
+      return document.fullscreenElement || document.webkitFullscreenElement || null;
+    }
+
+    function syncFullscreenMode() {
+      const active = Boolean(getFullscreenElement());
+      document.body.classList.toggle("is-fullscreen", active);
+      els.fullscreenBtn.textContent = active ? "Exit Fullscreen" : "Fullscreen";
+    }
+
+    async function toggleFullscreen() {
+      try {
+        if (!getFullscreenElement()) {
+          const target = document.documentElement;
+          if (target.requestFullscreen) {
+            await target.requestFullscreen();
+          } else if (target.webkitRequestFullscreen) {
+            target.webkitRequestFullscreen();
+          }
+        } else {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+          }
+        }
+      } catch (err) {
+        setUrlStatus(`Fullscreen unavailable: ${err?.message || "Blocked by browser"}`, true);
+      }
+    }
+
+    function setUrlStatus(message, isError = false) {
+      els.urlStatus.textContent = message;
+      els.urlStatus.classList.toggle("error", isError);
+    }
+
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function stripInlineMarkdown(text) {
+      return text
+        .replace(/\[cite:[^\]]*\]/gi, "")
+        .replace(/`([^`]+)`/g, "$1")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/\*\*([^*]+)\*\*/g, "$1")
+        .replace(/__([^_]+)__/g, "$1")
+        .replace(/\*([^*\n]+)\*/g, "$1")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function extractTextFromHtml(htmlText) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlText, "text/html");
+      doc.querySelectorAll("script, style, noscript, svg, nav, footer, header").forEach(n => n.remove());
+      const out = [];
+      for (const el of doc.body.children) {
+        const tag = el.tagName.toLowerCase();
+        if (/^h[1-6]$/.test(tag)) {
+          const t = el.textContent.replace(/\s+/g, " ").trim();
+          if (t) out.push(`## ${t}`);
+        } else if (tag === "blockquote") {
+          const t = el.textContent.replace(/\s+/g, " ").trim();
+          if (t) out.push(`> ${t}`);
+        } else if (tag === "ul") {
+          const items = Array.from(el.querySelectorAll(":scope > li"))
+            .map(li => `- ${li.textContent.replace(/\s+/g, " ").trim()}`);
+          if (items.length) out.push(items.join("\n"));
+        } else if (tag === "ol") {
+          const items = Array.from(el.querySelectorAll(":scope > li"))
+            .map((li, i) => `${i + 1}. ${li.textContent.replace(/\s+/g, " ").trim()}`);
+          if (items.length) out.push(items.join("\n"));
+        } else {
+          const t = el.textContent.replace(/\s+/g, " ").trim();
+          if (t) out.push(t);
+        }
+      }
+      return out.length ? out.join("\n\n") : (doc.body?.textContent || "").replace(/\n{3,}/g, "\n\n").trim();
+    }
+
+    function parseListItems(rawLines, pattern) {
+      const items = [];
+      let current = [];
+      for (const line of rawLines) {
+        if (pattern.test(line)) {
+          if (current.length) items.push(current.join(" "));
+          current = [line.replace(pattern, "").trim()];
+        } else {
+          current.push(line.trim());
+        }
+      }
+      if (current.length) items.push(current.join(" "));
+      return items
+        .map(item => stripInlineMarkdown(item).split(/\s+/).filter(Boolean))
+        .filter(words => words.length > 0);
+    }
+
+    function parseMarkdownDocument(md) {
+      state.rawMarkdown = md;
+      const normalized = md.replace(/\r\n?/g, "\n");
+      const rawBlocks = normalized.split(/\n[ \t]*\n+/);
+
+      let currentHeading = "Reading";
+      const blocks = [];
+      const tokens = [];
+
+      function pushTokens(blockIndex, words, itemIndex = -1) {
+        words.forEach((word, wordIndex) => {
+          tokens.push({ word, blockIndex, itemIndex, wordIndex, heading: currentHeading });
+        });
+      }
+
+      for (const rawBlock of rawBlocks) {
+        const rawLines = rawBlock
+          .split("\n")
+          .map(l => l.trim())
+          .filter(Boolean);
+
+        if (!rawLines.length) continue;
+
+        if (rawLines.length === 1 && /^(-{3,}|\*{3,}|_{3,})$/.test(rawLines[0])) {
+          continue;
+        }
+
+        if (rawLines.length === 1 && /^#{1,6}\s+/.test(rawLines[0])) {
+          const headingText = stripInlineMarkdown(rawLines[0].replace(/^#{1,6}\s+/, ""));
+          if (!headingText) continue;
+          currentHeading = headingText;
+          const words = headingText.split(/\s+/).filter(Boolean);
+          const blockIndex = blocks.length;
+          blocks.push({ type: "heading", heading: currentHeading, words });
+          pushTokens(blockIndex, words);
+          continue;
+        }
+
+        if (rawLines.every(line => /^>\s?/.test(line))) {
+          const quoteText = stripInlineMarkdown(rawLines.map(line => line.replace(/^>\s?/, "")).join(" "));
+          if (!quoteText) continue;
+          const words = quoteText.split(/\s+/).filter(Boolean);
+          const blockIndex = blocks.length;
+          blocks.push({ type: "quote", heading: currentHeading, words });
+          pushTokens(blockIndex, words);
+          continue;
+        }
+
+        if (/^[-*+]\s+/.test(rawLines[0])) {
+          const items = parseListItems(rawLines, /^[-*+]\s+/);
+          if (!items.length) continue;
+          const blockIndex = blocks.length;
+          blocks.push({ type: "ul", heading: currentHeading, items });
+          items.forEach((words, itemIndex) => pushTokens(blockIndex, words, itemIndex));
+          continue;
+        }
+
+        if (/^\d+[.)]\s+/.test(rawLines[0])) {
+          const items = parseListItems(rawLines, /^\d+[.)]\s+/);
+          if (!items.length) continue;
+          const blockIndex = blocks.length;
+          blocks.push({ type: "ol", heading: currentHeading, items });
+          items.forEach((words, itemIndex) => pushTokens(blockIndex, words, itemIndex));
+          continue;
+        }
+
+        const merged = stripInlineMarkdown(rawLines.join(" "));
+        if (!merged) continue;
+        const words = merged.split(/\s+/).filter(Boolean);
+        const blockIndex = blocks.length;
+        blocks.push({ type: "paragraph", heading: currentHeading, words });
+        pushTokens(blockIndex, words);
+      }
+
+      state.blocks = blocks;
+      state.tokens = tokens;
+      state.tokenIndex = 0;
+      render();
+    }
+
+    async function loadFromUrl(rawUrl) {
+      let parsed;
+      try {
+        parsed = new URL(rawUrl.trim());
+      } catch {
+        setUrlStatus("Please enter a valid http:// or https:// URL.", true);
+        return;
+      }
+
+      if (!["http:", "https:"].includes(parsed.protocol)) {
+        setUrlStatus("Only http:// and https:// URLs are supported.", true);
+        return;
+      }
+
+      els.fetchUrlBtn.disabled = true;
+      setUrlStatus("Fetching…");
+
+      try {
+        const res = await fetch(parsed.toString(), { mode: "cors", cache: "no-store" });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} ${res.statusText}`);
+        }
+        const contentType = (res.headers.get("content-type") || "").toLowerCase();
+        const body = await res.text();
+        const looksLikeHtml = contentType.includes("text/html") || /^\s*<!doctype html|<html[\s>]/i.test(body);
+        const text = looksLikeHtml ? extractTextFromHtml(body) : body;
+
+        if (!text.trim()) {
+          throw new Error("URL returned empty content.");
+        }
+
+        parseMarkdownDocument(text);
+        setUrlStatus(`Loaded from ${parsed.hostname} (${state.blocks.length} blocks)`);
+      } catch (err) {
+        const msg = err && err.message ? err.message : "Fetch failed";
+        setUrlStatus(
+          `Could not fetch URL directly (${msg}). Previous document remains loaded—paste or load a local .md/.txt file instead.`,
+          true
+        );
+      } finally {
+        els.fetchUrlBtn.disabled = false;
+      }
+    }
+
+    function renderWords(words, isCurrentBlock, activeWordIndex, itemState) {
+      return words
+        .map((word, idx) => {
+          const classes = ["word"];
+          if (isCurrentBlock) {
+            if (itemState === "past" || (itemState === "active" && idx < activeWordIndex)) {
+              classes.push("read");
+            } else if (itemState === "active" && idx === activeWordIndex) {
+              classes.push("active");
+            }
+          }
+          return `<span class="${classes.join(" ")}">${escapeHtml(word)}</span>`;
+        })
+        .join(" ");
+    }
+
+    function createBlockElement(block, role, activeToken) {
+      const div = document.createElement("div");
+      const extraClass =
+        block && block.type === "heading" ? " heading-para" :
+        block && block.type === "quote" ? " quote-para" : "";
+      div.className = `para-card ${role}${extraClass}`;
+
+      if (!block) {
+        div.innerHTML = `<span class="empty-placeholder">&nbsp;</span>`;
+        return div;
+      }
+
+      const isCurrent = role === "current";
+
+      if (block.type === "ul" || block.type === "ol") {
+        const tag = block.type;
+        const listEl = document.createElement(tag);
+        listEl.className = "block-list";
+        listEl.innerHTML = block.items
+          .map((words, itemIdx) => {
+            let itemState = "future";
+            if (isCurrent) {
+              if (itemIdx < activeToken.itemIndex) itemState = "past";
+              else if (itemIdx === activeToken.itemIndex) itemState = "active";
+            }
+            const activeWordIdx = itemState === "active" ? activeToken.wordIndex : -1;
+            return `<li>${renderWords(words, isCurrent, activeWordIdx, itemState)}</li>`;
+          })
+          .join("");
+        div.appendChild(listEl);
+        return div;
+      }
+
+      const activeWordIdx = isCurrent ? activeToken.wordIndex : -1;
+      div.innerHTML = renderWords(block.words, isCurrent, activeWordIdx, isCurrent ? "active" : "future");
+      return div;
+    }
+
+    function render() {
+      els.paragraphsWindow.innerHTML = "";
+
+      if (!state.tokens.length) {
+        els.sectionLabel.textContent = "Ready";
+        els.paragraphLabel.textContent = "Block 0 / 0";
+        els.paragraphsWindow.innerHTML = `<div class="para-card current"><span class="empty-placeholder">No readable text loaded.</span></div>`;
+        els.statusText.textContent = "Word 0 / 0";
+        return;
+      }
+
+      const token = state.tokens[state.tokenIndex];
+      const blockIdx = token.blockIndex;
+      const typeLabel =
+        state.blocks[blockIdx].type === "ul" ? "Bullet List" :
+        state.blocks[blockIdx].type === "ol" ? "Numbered List" :
+        state.blocks[blockIdx].type === "quote" ? "Quote" :
+        state.blocks[blockIdx].type === "heading" ? "Heading" : "Paragraph";
+
+      els.sectionLabel.textContent = token.heading || "Reading";
+      els.paragraphLabel.textContent = `${typeLabel} · Block ${blockIdx + 1} / ${state.blocks.length}`;
+
+      els.paragraphsWindow.appendChild(createBlockElement(state.blocks[blockIdx - 1], "prev", token));
+      els.paragraphsWindow.appendChild(createBlockElement(state.blocks[blockIdx], "current", token));
+      els.paragraphsWindow.appendChild(createBlockElement(state.blocks[blockIdx + 1], "next", token));
+
+      els.statusText.textContent =
+        `Word ${state.tokenIndex + 1} / ${state.tokens.length} · Block ${blockIdx + 1} / ${state.blocks.length}`;
+    }
+
+    function stepWord(delta) {
+      if (!state.tokens.length) return;
+      state.tokenIndex = Math.max(0, Math.min(state.tokens.length - 1, state.tokenIndex + delta));
+      render();
+    }
+
+    function stepBlock(delta) {
+      if (!state.tokens.length) return;
+      const currentBlock = state.tokens[state.tokenIndex].blockIndex;
+      const targetBlock = Math.max(0, Math.min(state.blocks.length - 1, currentBlock + delta));
+      const idx = state.tokens.findIndex(t => t.blockIndex === targetBlock);
+      if (idx !== -1) {
+        state.tokenIndex = idx;
+        render();
+      }
+    }
+
+    els.fullscreenBtn.addEventListener("click", e => {
+      e.stopPropagation();
+      toggleFullscreen();
+    });
+
+    document.addEventListener("fullscreenchange", syncFullscreenMode);
+    document.addEventListener("webkitfullscreenchange", syncFullscreenMode);
+
+    els.urlForm.addEventListener("submit", e => {
+      e.preventDefault();
+      if (!els.urlInput.value.trim()) {
+        setUrlStatus("Enter a URL first.", true);
+        return;
+      }
+      loadFromUrl(els.urlInput.value);
+    });
+
+    els.fontScale.addEventListener("input", e => {
+      document.documentElement.style.setProperty("--reader-size", `${e.target.value}rem`);
+    });
+
+    els.prevPara.addEventListener("click", e => { e.stopPropagation(); stepBlock(-1); });
+    els.nextPara.addEventListener("click", e => { e.stopPropagation(); stepBlock(1); });
+    els.prevWord.addEventListener("click", e => { e.stopPropagation(); stepWord(-1); });
+    els.nextWord.addEventListener("click", e => { e.stopPropagation(); stepWord(1); });
+    els.stageShell.addEventListener("click", () => stepWord(1));
+
+    document.addEventListener("keydown", e => {
+      if (els.editorDrawer.classList.contains("open")) return;
+      if (document.activeElement === els.urlInput) return;
+      if (e.key === "f" || e.key === "F") {
+        e.preventDefault();
+        toggleFullscreen();
+      } else if (e.code === "Space" || e.key === "ArrowRight") {
+        e.preventDefault();
+        stepWord(1);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        stepWord(-1);
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        stepBlock(1);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        stepBlock(-1);
+      }
+    });
+
+    els.fileInput.addEventListener("change", async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        parseMarkdownDocument(await file.text());
+        setUrlStatus(`Loaded local file: ${file.name} (${state.blocks.length} blocks)`);
+      } catch (err) {
+        setUrlStatus(`Could not read local file: ${err?.message || "Unknown error"}`, true);
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    document.addEventListener("dragover", e => {
+      e.preventDefault();
+      document.body.classList.add("drop-active");
+    });
+
+    document.addEventListener("dragleave", () => {
+      document.body.classList.remove("drop-active");
+    });
+
+    document.addEventListener("drop", async e => {
+      e.preventDefault();
+      document.body.classList.remove("drop-active");
+      const file = e.dataTransfer?.files?.[0];
+      if (file) {
+        try {
+          parseMarkdownDocument(await file.text());
+          setUrlStatus(`Loaded dropped file: ${file.name} (${state.blocks.length} blocks)`);
+        } catch (err) {
+          setUrlStatus(`Could not read dropped file: ${err?.message || "Unknown error"}`, true);
+        }
+      }
+    });
+
+    els.toggleEditor.addEventListener("click", () => {
+      els.mdTextarea.value = state.rawMarkdown;
+      els.editorDrawer.classList.add("open");
+    });
+
+    els.cancelEditor.addEventListener("click", () => {
+      els.editorDrawer.classList.remove("open");
+    });
+
+    els.applyEditor.addEventListener("click", () => {
+      parseMarkdownDocument(els.mdTextarea.value);
+      els.editorDrawer.classList.remove("open");
+      setUrlStatus(`Loaded text from editor (${state.blocks.length} blocks)`);
+    });
+
+    parseMarkdownDocument(SAMPLE_MD);
+  </script>
+</body>
+</html>
